@@ -20,8 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +37,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -88,6 +93,7 @@ import com.example.revelo.ui.theme.ReveloTheme
 import com.example.revelo.ui.viewmodels.SearchScreenViewModel
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
+import com.example.revelo.data.model.PostDto
 import com.example.revelo.ui.viewmodels.FeedMode
 import okhttp3.internal.format
 import java.text.SimpleDateFormat
@@ -289,7 +295,7 @@ fun UserDetailsView(
 
     val listState = rememberLazyListState()
 
-    var previewImageUrl by remember { mutableStateOf<String?>(null) }
+    var previewImages by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
 
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -635,7 +641,8 @@ fun UserDetailsView(
                             items = posts,
                             key = { post -> post.id }
                         ) { post ->
-                            val fullImage = getFullImageUrl(post.thumbnail, post.url)
+                            val thumbImages = remember(post.id) { getPostImageUrls(post, preferThumbnail = true) }
+                            val fullImages = remember(post.id) { getPostImageUrls(post, preferThumbnail = false) }
 
                             RedditCard(
                                 subreddit = post.subreddit,
@@ -644,9 +651,13 @@ fun UserDetailsView(
                                 body = post.selftext,
                                 numComments = post.numComments,
                                 permalink = post.permalink,
-                                imageUrl = getValidImageUrl(post.thumbnail, post.url),
+                                imageUrls = thumbImages,
                                 createdUtc = post.createdUtc,
-                                onImageClick = { fullImage?.let { previewImageUrl = it }}
+                                onImageClick = { index ->
+                                    if (fullImages.isNotEmpty()) {
+                                        previewImages = fullImages to index.coerceIn(0, fullImages.lastIndex)
+                                    }
+                                }
                             )
                         }
                     } else {
@@ -693,10 +704,11 @@ fun UserDetailsView(
     }
 
     // Shows dialog whenever an image is tapped
-    previewImageUrl?.let { url ->
+    previewImages?.let { (urls, startIndex) ->
         ImagePreviewDialog(
-            imageUrl = url,
-            onDismiss = { previewImageUrl = null }
+            imageUrls = urls,
+            initialPage = startIndex,
+            onDismiss = { previewImages = null }
         )
     }
 
@@ -741,10 +753,10 @@ fun RedditCard(
     body: String? = null,
     numComments: Int? = null,
     permalink: String? = null,
-    imageUrl: String? = null,
+    imageUrls: List<String> = emptyList(),
     isComment: Boolean = false,
     createdUtc: Long? = null,
-    onImageClick: (String) -> Unit = {}
+    onImageClick: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     var isExpanded by remember { mutableStateOf(false) }
@@ -841,20 +853,53 @@ fun RedditCard(
                         )
                     }
 
-                    // Thumbnail on the right
-                    if (!imageUrl.isNullOrBlank()) {
+                    // Thumbnail on the right (shows first image; badge if gallery has multiple)
+                    if (imageUrls.isNotEmpty()) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        AsyncImage(
-                            model = imageUrl,
-                            contentDescription = "Post thumbnail",
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { onImageClick(imageUrl) }
-                        )
+                                .clickable { onImageClick(0) }
+                        ) {
+                            AsyncImage(
+                                model = imageUrls.first(),
+                                contentDescription = "Post thumbnail",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+
+                            if (imageUrls.size > 1) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(4.dp)
+                                        .background(
+                                            color = Color.Black.copy(alpha = 0.7f),
+                                            shape = RoundedCornerShape(4.dp)
+                                        )
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Collections,
+                                        contentDescription = "Gallery",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(10.dp)
+                                    )
+                                    Text(
+                                        text = "${imageUrls.size}",
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        }
                     }
+
+
                 }
 
                 val shouldShowBody = hasValidBody && (isComment || isExpanded)
@@ -940,15 +985,19 @@ fun RedditCard(
 
 @Composable
 fun ImagePreviewDialog(
-    imageUrl: String,
+    imageUrls: List<String>,
+    initialPage: Int = 0,
     onDismiss: () -> Unit
 ) {
+    val pagerState = rememberPagerState(
+        initialPage = initialPage.coerceIn(0, (imageUrls.size - 1).coerceAtLeast(0)),
+        pageCount = { imageUrls.size }
+    )
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -956,6 +1005,44 @@ fun ImagePreviewDialog(
                 .clickable { onDismiss() },
             contentAlignment = Alignment.Center
         ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = imageUrls[page],
+                        contentDescription = "Full preview ${page + 1}",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                // Absorbs touch so tapping the image doesn't dismiss
+                            }
+                    )
+                }
+            }
+
+            if (imageUrls.size > 1) {
+                Text(
+                    text = "${pagerState.currentPage + 1} / ${imageUrls.size}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 32.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
 
             IconButton(
                 onClick = onDismiss,
@@ -970,22 +1057,6 @@ fun ImagePreviewDialog(
                     tint = Color.White
                 )
             }
-
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = "Full preview",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        // Empty: absorbs the touch so it won't dismiss!
-                    }
-            )
         }
     }
 }
@@ -1180,6 +1251,31 @@ fun getFullImageUrl(thumbnail: String?, url: String?): String? {
         }
     }
     return getValidImageUrl(thumbnail, url)
+}
+
+fun getPostImageUrls(post: PostDto, preferThumbnail: Boolean = false): List<String> {
+    if (post.isGallery == true && post.galleryData != null && post.mediaMetadata != null) {
+        val galleryUrls = post.galleryData.items.mapNotNull { item ->
+            val entry = post.mediaMetadata[item.mediaId] ?: return@mapNotNull null
+            if (entry.status != null && entry.status != "valid") return@mapNotNull null
+
+            val rawUrl = if (preferThumbnail && entry.p.isNotEmpty()) {
+                // Pick a mid-size preview (e.g. ~320-640px) for cards, or full-res for dialog
+                entry.p.getOrNull(2)?.u ?: entry.p.last().u ?: entry.s?.u ?: entry.s?.gif
+            } else {
+                entry.s?.u ?: entry.s?.gif
+            }
+            rawUrl?.replace("&amp;", "&")
+        }
+        if (galleryUrls.isNotEmpty()) return galleryUrls
+    }
+
+    val singleUrl = if (preferThumbnail) {
+        getValidImageUrl(post.thumbnail, post.url)
+    } else {
+        getFullImageUrl(post.thumbnail, post.url)
+    }
+    return listOfNotNull(singleUrl?.replace("&amp;", "&"))
 }
 
 //@Preview(showBackground = true)

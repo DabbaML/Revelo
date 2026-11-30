@@ -37,8 +37,38 @@ data class PostDto(
     val permalink: String? = null,
     val url: String? = null,
     val thumbnail: String? = null,
-    @SerialName("over_18") val over18: Boolean? = false
+    @SerialName("over_18") val over18: Boolean? = false,
+    @SerialName("is_gallery") val isGallery: Boolean? = false,
+    @SerialName("gallery_data") val galleryData: GalleryData? = null,
+    @SerialName("media_metadata") val mediaMetadata: Map<String, MediaMetadataEntry>? = null
 )
+
+@Serializable
+data class GalleryData(
+    val items: List<GalleryItem> = emptyList()
+)
+@Serializable
+data class GalleryItem(
+    @SerialName("media_id") val mediaId: String,
+    val id: Long? = null,
+    val caption: String? = null
+)
+@Serializable
+data class MediaMetadataEntry(
+    val e: String? = null,      // "Image", "AnimatedImage", etc.
+    val m: String? = null,      // MIME type e.g. "image/jpg"
+    val status: String? = null, // "valid" or "failed"
+    val s: MediaImage? = null,  // full-resolution source
+    val p: List<MediaImage> = emptyList() // preview thumbnails (ascending width)
+)
+@Serializable
+data class MediaImage(
+    val u: String? = null,
+    val gif: String? = null,
+    val x: Int? = null,
+    val y: Int? = null
+)
+
 // --- Reddit Comment ---
 @Serializable
 data class CommentDto(
