@@ -22,6 +22,7 @@ class RedditRepository {
         subreddit: String? = null,
         title: String? = null,
         before: Long? = null,
+        after: Long? = null,
         sort: String = "desc"
     ): Result<List<PostDto>> {
         return kotlin.runCatching {
@@ -30,6 +31,8 @@ class RedditRepository {
                 limit = limit,
                 subreddit = subreddit?.ifBlank { null },
                 title = title?.ifBlank { null },
+                sort = sort,
+                after = after?.toString(),
                 before = before?.toString()
             ).data
         }.onFailure { exception ->
@@ -43,6 +46,7 @@ class RedditRepository {
         subreddit: String? = null,
         body: String? = null,
         before: Long? = null,
+        after: Long? = null,
         sort: String = "desc"
     ): Result<List<CommentDto>> {
         return kotlin.runCatching {
@@ -50,7 +54,9 @@ class RedditRepository {
                 author = author,
                 subreddit = subreddit?.ifBlank { null },
                 body = body?.ifBlank { null },
+                sort = sort,
                 limit = limit,
+                after = after?.toString(),
                 before = before?.toString()
             ).data
         }.onFailure { exception ->
