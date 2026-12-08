@@ -71,7 +71,7 @@ fun BottomNavBar() {
     val coroutineScope = rememberCoroutineScope()
 
     val navController = rememberNavController()
-    val redditRepository = RedditRepository()
+    val redditRepository = remember { RedditRepository() }
 
     val context = LocalContext.current
     val savedUserRepository = remember { SavedUserRepository(context) }

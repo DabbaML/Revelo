@@ -62,6 +62,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
     private val _removedFilter = MutableStateFlow("ALL")
     val removedFilter: StateFlow<String> = _removedFilter
 
+    private var lastCursorTimestamp: Long? = null
+
     fun onNsfwToggle(enabled: Boolean) {
         _includeNsfw.value = enabled
     }
@@ -72,19 +74,9 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
 
     fun toggleSortOrder() {
         _sortOrder.value = if (_sortOrder.value == "desc") "asc" else "desc"
-
-        if (_feedMode.value == FeedMode.POSTS) {
-            _posts.value = if (_sortOrder.value == "desc") {
-                _posts.value.sortedByDescending { it.createdUtc }
-            } else {
-                _posts.value.sortedBy { it.createdUtc }
-            }
-        } else {
-            _comments.value = if (_sortOrder.value == "desc") {
-                _comments.value.sortedByDescending { it.createdUtc }
-            } else {
-                _comments.value.sortedBy { it.createdUtc }
-            }
+        val author = _user.value?.author
+        if (author != null) {
+            fetchFeed(author, _feedMode.value)
         }
     }
 
@@ -97,13 +89,15 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         viewModelScope.launch {
             _isSearchingUser.value = true
             _isLoadingFeed.value = true
-            redditRepository.searchUser(author).onSuccess { user ->
+            redditRepository.searchUser(cleanUser).onSuccess { user ->
 
                 if (user == null) {
                     _searchError.value = "User 'u/$cleanUser does not exist in this archive."
                     _isSearchingUser.value = false
+                    _isLoadingFeed.value = false
                 } else {
                     _user.value = user
+                    _sortOrder.value = "desc"
                     _isSearchingUser.value = false
                     fetchFeed(cleanUser, _feedMode.value)
                     println("✓ User found: u/${user?.author}")
@@ -114,6 +108,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                 }
             }.onFailure { exception ->
                 _isSearchingUser.value = false
+                _isLoadingFeed.value = false
 
                 _searchError.value = when (exception) {
                     is HttpException -> when (exception.code()) {
@@ -202,6 +197,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
             _isLoadingFeed.value = true
             _canLoadMore.value = true
             _feedError.value = null
+            lastCursorTimestamp = null
 
             when (mode) {
                 FeedMode.POSTS -> {
@@ -211,6 +207,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                         title = cleanKeyword,
                         sort = _sortOrder.value
                     ).onSuccess {
+                        lastCursorTimestamp = it.lastOrNull()?.createdUtc
                         _posts.value = filterPosts(it)
                         if (it.size < 20) _canLoadMore.value = false
                     }.onFailure {
@@ -224,6 +221,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                         body = cleanKeyword,
                         sort = _sortOrder.value
                     ).onSuccess {
+                        lastCursorTimestamp = it.lastOrNull()?.createdUtc
                         _comments.value = filterComments(it)
                         if (it.size < 20) _canLoadMore.value = false
                     }.onFailure {
@@ -241,7 +239,9 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         _comments.value = emptyList()
         _keywordFilter.value = ""
         _subredditFilter.value = ""
+        _sortOrder.value = "desc"
         _feedError.value = null
+        lastCursorTimestamp = null
     }
 
     fun loadMore() {
@@ -251,23 +251,27 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         if (_isLoadingMore.value || _isLoadingFeed.value || !_canLoadMore.value) return
         val cleanSubreddit = _subredditFilter.value.trim().removePrefix("r/").removePrefix("R/").ifBlank { null }
         val cleanKeyword = _keywordFilter.value.trim().ifBlank { null }
+        val sort = _sortOrder.value
 
         viewModelScope.launch {
             _isLoadingMore.value = true
 
             when (_feedMode.value) {
                 FeedMode.POSTS -> {
-                    val oldestTimestamp = _posts.value.lastOrNull()?.createdUtc
-                    if (oldestTimestamp != null) {
+                    val cursor = lastCursorTimestamp ?: _posts.value.lastOrNull()?.createdUtc
+                    if (cursor != null) {
                         redditRepository.searchPosts(
                             author = author,
                             subreddit = cleanSubreddit,
                             title = cleanKeyword,
-                            before = oldestTimestamp
+                            before = if (sort == "desc") cursor else null,
+                            after = if (sort == "asc") cursor else null,
+                            sort = sort
                         ).onSuccess { newPosts ->
                             if (newPosts.isEmpty() || newPosts.size < 20) {
                                 _canLoadMore.value = false
                             }
+                            newPosts.lastOrNull()?.createdUtc?.let { lastCursorTimestamp = it }
                             val filteredPosts = filterPosts(newPosts)
                             _posts.value = (_posts.value + filteredPosts).distinctBy { it.id }
                         }
@@ -275,18 +279,21 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                 }
 
                 FeedMode.COMMENTS -> {
-                    val oldestTimestamp = _comments.value.lastOrNull()?.createdUtc
+                    val cursor = lastCursorTimestamp ?: _comments.value.lastOrNull()?.createdUtc
 
-                    if (oldestTimestamp != null) {
+                    if (cursor != null) {
                         redditRepository.searchComments(
                             author = author,
                             subreddit = cleanSubreddit,
                             body = cleanKeyword,
-                            before = oldestTimestamp
+                            before = if (sort == "desc") cursor else null,
+                            after = if (sort == "asc") cursor else null,
+                            sort = sort
                         ).onSuccess { newComments ->
                             if (newComments.isEmpty() || newComments.size < 20) {
                                 _canLoadMore.value = false
                             }
+                            newComments.lastOrNull()?.createdUtc?.let { lastCursorTimestamp = it }
                             val filteredComments = filterComments(newComments)
                             _comments.value = (_comments.value + filteredComments).distinctBy { it.id }
                         }
