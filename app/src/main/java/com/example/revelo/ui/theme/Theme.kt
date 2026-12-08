@@ -1,6 +1,5 @@
 package com.example.revelo.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,32 +11,53 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = RelicDarkPrimary,
+    onPrimary = RelicDarkOnPrimary,
+    primaryContainer = RelicDarkPrimaryContainer,
+    onPrimaryContainer = RelicDarkOnPrimaryContainer,
+    secondary = RelicDarkSecondary,
+    onSecondary = RelicDarkOnSecondary,
+    secondaryContainer = RelicDarkSecondaryContainer,
+    onSecondaryContainer = RelicDarkOnSecondaryContainer,
+    background = RelicDarkBackground,
+    onBackground = RelicDarkOnBackground,
+    surface = RelicDarkSurface,
+    onSurface = RelicDarkOnSurface,
+    surfaceVariant = RelicDarkSurfaceVariant,
+    onSurfaceVariant = RelicDarkOnSurfaceVariant,
+    outline = RelicDarkOutline,
+    outlineVariant = RelicDarkOutlineVariant,
+    error = RelicDarkError,
+    errorContainer = RelicDarkErrorContainer,
+    onErrorContainer = RelicDarkOnErrorContainer
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = RelicLightPrimary,
+    onPrimary = RelicLightOnPrimary,
+    primaryContainer = RelicLightPrimaryContainer,
+    onPrimaryContainer = RelicLightOnPrimaryContainer,
+    secondary = RelicLightSecondary,
+    onSecondary = RelicLightOnSecondary,
+    secondaryContainer = RelicLightSecondaryContainer,
+    onSecondaryContainer = RelicLightOnSecondaryContainer,
+    background = RelicLightBackground,
+    onBackground = RelicLightOnBackground,
+    surface = RelicLightSurface,
+    onSurface = RelicLightOnSurface,
+    surfaceVariant = RelicLightSurfaceVariant,
+    onSurfaceVariant = RelicLightOnSurfaceVariant,
+    outline = RelicLightOutline,
+    outlineVariant = RelicLightOutlineVariant,
+    error = RelicLightError,
+    errorContainer = RelicLightErrorContainer,
+    onErrorContainer = RelicLightOnErrorContainer
 )
 
 @Composable
 fun ReveloTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -45,7 +65,6 @@ fun ReveloTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }

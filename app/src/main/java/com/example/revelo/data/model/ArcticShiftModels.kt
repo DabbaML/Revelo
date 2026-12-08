@@ -40,7 +40,8 @@ data class PostDto(
     @SerialName("over_18") val over18: Boolean? = false,
     @SerialName("is_gallery") val isGallery: Boolean? = false,
     @SerialName("gallery_data") val galleryData: GalleryData? = null,
-    @SerialName("media_metadata") val mediaMetadata: Map<String, MediaMetadataEntry>? = null
+    @SerialName("media_metadata") val mediaMetadata: Map<String, MediaMetadataEntry>? = null,
+    @SerialName("is_self") val isSelf: Boolean? = false,
 )
 
 @Serializable

@@ -2,7 +2,10 @@ package com.example.revelo.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,9 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +33,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,6 +60,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -66,6 +73,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -80,14 +88,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.revelo.R
 import com.example.revelo.data.model.UserDto
 import com.example.revelo.ui.theme.ReveloTheme
 import com.example.revelo.ui.viewmodels.SearchScreenViewModel
@@ -99,6 +113,9 @@ import okhttp3.internal.format
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private val RelicCardShape = CutCornerShape(10.dp)
+private val RelicSmallShape = CutCornerShape(5.dp)
 
 @Composable
 fun SearchScreen(
@@ -146,11 +163,29 @@ fun SearchPromptView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RelicCardShape)
+                .background(Color(0xFF1C1612))
+                .border(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f), RelicCardShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                contentDescription = "Revelo Astrolabe Icon",
+                modifier = Modifier.size(64.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Text(
             "REVELO",
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 8.dp)
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 4.sp,
+            color = MaterialTheme.colorScheme.primary
         )
 
         Text(
@@ -158,10 +193,10 @@ fun SearchPromptView(
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         SearchContainer(
             isSearching = isSearching,
@@ -169,15 +204,17 @@ fun SearchPromptView(
             onSearchClick = onSearchClick
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Text(
-            text = "Quick Test Accounts:",
-            style = MaterialTheme.typography.labelMedium,
+            text = "QUICK SEARCHES",
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = 1.5.sp,
             color = MaterialTheme.colorScheme.outline
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -186,6 +223,7 @@ fun SearchPromptView(
             exampleUsers.forEach { example ->
                 SuggestionChip(
                     onClick = { onSearchClick(example) },
+                    shape = RelicSmallShape,
                     label = { Text("u/$example", style = MaterialTheme.typography.labelSmall) }
                 )
             }
@@ -204,11 +242,12 @@ fun SearchContainer(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(horizontal = 8.dp),
+        shape = RelicCardShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-
+        val keyboardController = LocalSoftwareKeyboardController.current
 
         Column(
             modifier = Modifier
@@ -216,35 +255,56 @@ fun SearchContainer(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Search Reddit user",
-                modifier = Modifier.padding(8.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "SEARCH REDDIT USER",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 1.5.sp,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(bottom = 8.dp)
             )
 
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(
-                    text = "Search user...",
+                    text = "Enter username...",
                     color = MaterialTheme.colorScheme.outline
                 )},
+                prefix = {
+                    Text(
+                        text = "u/",
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
                 singleLine = true,
-                shape = RoundedCornerShape(24.dp)
+                shape = RelicSmallShape,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        if (!isSearching && query.isNotBlank()) {
+                            keyboardController?.hide()
+                            onSearchClick(query)
+                        }
+                    }
+                )
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                onClick = { onSearchClick(query) },
+                shape = RelicSmallShape,
+                onClick = {
+                    keyboardController?.hide()
+                    onSearchClick(query)
+                },
                 enabled = !isSearching && query.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 if (isSearching) {
@@ -254,7 +314,12 @@ fun SearchContainer(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Investigate user")
+                    Text(
+                        text = "INVESTIGATE USER",
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
             }
 
@@ -332,9 +397,27 @@ fun UserDetailsView(
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            shape = RoundedCornerShape(12.dp)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = RelicCardShape
         ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    formatActiveSince(user)?.let { activeSince ->
+                        Text(
+                            text = activeSince.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -342,62 +425,53 @@ fun UserDetailsView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = "u/${user.author}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { onSaveUser(user) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.BookmarkBorder,
-                                contentDescription = "Save Target",
-                                tint =  if (isSaved) Color(0xFFFFC107) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
                         IconButton(
                             onClick = onSwitchUser,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier
+                                .size(30.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Switch User",
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "u/${user.author}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        IconButton(
+                            onClick = { onSaveUser(user) },
+                            modifier = Modifier
+                                .size(30.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BookmarkBorder,
+                                contentDescription = "Save Target",
+                                tint = if (isSaved) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
                 }
 
-                formatActiveSince(user)?.let { activeSince ->
-                    Text(
-                        text = activeSince,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(vertical = 4.dp, horizontal = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -437,7 +511,7 @@ fun UserDetailsView(
             FilledTonalButton(
                 onClick = { showFilterDialog = true },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(8.dp)
+                shape = RelicSmallShape
             ) {
                 Icon(Icons.Default.Search, contentDescription = "Filter", modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
@@ -468,6 +542,7 @@ fun UserDetailsView(
                 if (keyword.isNotBlank()) {
                     InputChip(
                         selected = true,
+                        shape = RelicSmallShape,
                         onClick = { viewModel.onKeywordChange(""); viewModel.applyFilters() },
                         label = { Text("\"$keyword\"", style = MaterialTheme.typography.labelSmall) },
                         trailingIcon = { Icon(Icons.Default.Clear, contentDescription = "Remove", modifier = Modifier.size(14.dp)) }
@@ -477,6 +552,7 @@ fun UserDetailsView(
                 if (subreddit.isNotBlank()) {
                     InputChip(
                         selected = true,
+                        shape = RelicSmallShape,
                         onClick = { viewModel.onSubredditChange(""); viewModel.applyFilters() },
                         label = { Text("r/$subreddit", style = MaterialTheme.typography.labelSmall) },
                         trailingIcon = { Icon(Icons.Default.Clear, contentDescription = "Remove", modifier = Modifier.size(14.dp)) }
@@ -486,6 +562,7 @@ fun UserDetailsView(
                 if (!includeNsfw) {
                     InputChip(
                         selected = true,
+                        shape = RelicSmallShape,
                         onClick = { viewModel.onNsfwToggle(true); viewModel.applyFilters() },
                         label = { Text("No NSFW", style = MaterialTheme.typography.labelSmall) },
                         trailingIcon = { Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(14.dp)) }
@@ -494,6 +571,7 @@ fun UserDetailsView(
                 if (removedFilter != "ALL") {
                     InputChip(
                         selected = true,
+                        shape = RelicSmallShape,
                         onClick = { viewModel.onRemovedFilterChange("ALL"); viewModel.applyFilters() },
                         label = { Text(if (removedFilter == "ONLY_REMOVED") "Only Deleted" else "Hide Deleted", style = MaterialTheme.typography.labelSmall) },
                         trailingIcon = { Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(14.dp)) }
@@ -653,6 +731,7 @@ fun UserDetailsView(
                                 permalink = post.permalink,
                                 imageUrls = thumbImages,
                                 createdUtc = post.createdUtc,
+                                isNsfw = post.over18 == true,
                                 onImageClick = { index ->
                                     if (fullImages.isNotEmpty()) {
                                         previewImages = fullImages to index.coerceIn(0, fullImages.lastIndex)
@@ -756,6 +835,7 @@ fun RedditCard(
     imageUrls: List<String> = emptyList(),
     isComment: Boolean = false,
     createdUtc: Long? = null,
+    isNsfw: Boolean = false,
     onImageClick: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -765,60 +845,70 @@ fun RedditCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RelicCardShape,
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .padding(12.dp),
             verticalAlignment = Alignment.Top
         ) {
 
             // Voting Column
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .width(42.dp)
+                    .width(40.dp)
                     .padding(end = 8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowUp,
                     contentDescription = "Upvote",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(22.dp)
                 )
                 Text(
                     text = formatCount(score ?: 0),
                     style = MaterialTheme.typography.labelMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Downvote",
                     tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
+            VerticalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(end = 10.dp)
+            )
 
             // Right side content
-
             Column(
                 modifier = Modifier.weight(1f)
             ) {
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = "r/$subreddit",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
 
                     val timeAgo = formatRelativeTime(createdUtc)
@@ -826,12 +916,53 @@ fun RedditCard(
                         Text(
                             text = "•",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                         Text(
                             text = timeAgo,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
+                    }
+
+                    if (isNsfw) {
+                        Text(
+                            text = "NSFW",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .background(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RelicSmallShape
+                                )
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+
+                    val removalTag = when (body?.trim()) {
+                        "[deleted]" -> "DELETED"
+                        "[removed]" -> "REMOVED"
+                        else -> null
+                    }
+
+                    if (removalTag != null) {
+                        Text(
+                            text = removalTag,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .background(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = RelicSmallShape
+                                )
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
                         )
                     }
                 }
@@ -859,8 +990,9 @@ fun RedditCard(
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clip(RelicSmallShape)
+                                .background(MaterialTheme.colorScheme.background)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RelicSmallShape)
                                 .clickable { onImageClick(0) }
                         ) {
                             AsyncImage(
@@ -912,9 +1044,10 @@ fun RedditCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(8.dp)
+                                color = MaterialTheme.colorScheme.background.copy(alpha = 0.75f),
+                                shape = RelicSmallShape
                             )
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RelicSmallShape)
                             .padding(8.dp)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -1080,6 +1213,7 @@ fun FilterDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RelicCardShape,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -1101,7 +1235,7 @@ fun FilterDialog(
                         onValueChange = { tempKeyword = it },
                         placeholder = { Text("e.g. update, announcement...")},
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RelicSmallShape,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1118,7 +1252,7 @@ fun FilterDialog(
                         placeholder = { Text("all subreddits (e.g. technology)") },
                         prefix = { Text("r/") },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RelicSmallShape,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

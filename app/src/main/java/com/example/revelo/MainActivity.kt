@@ -18,8 +18,10 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,9 +92,11 @@ fun BottomNavBar() {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(
                 modifier = Modifier.height(64.dp + bottomPadding),
+                containerColor = MaterialTheme.colorScheme.surface
             ) {
                 items.forEachIndexed { index, item ->
                     val isSelected = selectedItem == index
@@ -103,6 +107,13 @@ fun BottomNavBar() {
                             modifier = Modifier.size(24.dp)) },
                         selected = isSelected,
                         label = { Text(item) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.outline,
+                            unselectedTextColor = MaterialTheme.colorScheme.outline
+                        ),
                         onClick = {
                             navController.navigate(route = destination[index])
                             selectedItem = index
