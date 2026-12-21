@@ -1,23 +1,18 @@
 package com.example.revelo.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,41 +20,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Collections
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,12 +50,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -86,8 +65,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -95,27 +72,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.revelo.R
 import com.example.revelo.data.model.UserDto
-import com.example.revelo.ui.theme.ReveloTheme
-import com.example.revelo.ui.viewmodels.SearchScreenViewModel
-import androidx.core.net.toUri
-import coil.compose.AsyncImage
-import com.example.revelo.data.model.PostDto
+import com.example.revelo.ui.components.FilterDialog
+import com.example.revelo.ui.components.ImagePreviewDialog
+import com.example.revelo.ui.components.MetricItem
+import com.example.revelo.ui.components.RedditCard
+import com.example.revelo.ui.theme.RelicCardShape
+import com.example.revelo.ui.theme.RelicSmallShape
 import com.example.revelo.ui.viewmodels.FeedMode
-import okhttp3.internal.format
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.example.revelo.ui.viewmodels.SearchScreenViewModel
+import com.example.revelo.util.FormatUtils.formatActiveSince
+import com.example.revelo.util.FormatUtils.formatCount
+import com.example.revelo.util.MediaUtils.getPostImageUrls
 
-private val RelicCardShape = CutCornerShape(10.dp)
-private val RelicSmallShape = CutCornerShape(5.dp)
 
 @Composable
 fun SearchScreen(
@@ -812,610 +785,3 @@ fun UserDetailsView(
         )
     }
 }
-
-@Composable
-fun MetricItem(label: String, value: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(text = value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-    }
-}
-
-@Composable
-fun RedditCard(
-    subreddit: String?,
-    score: Int?,
-    title: String? = null,
-    body: String? = null,
-    numComments: Int? = null,
-    permalink: String? = null,
-    imageUrls: List<String> = emptyList(),
-    isComment: Boolean = false,
-    createdUtc: Long? = null,
-    isNsfw: Boolean = false,
-    onImageClick: (Int) -> Unit = {}
-) {
-    val context = LocalContext.current
-    var isExpanded by remember { mutableStateOf(false) }
-    val hasValidBody = !body.isNullOrBlank() && body != "[deleted]" && body != "[removed]"
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RelicCardShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-
-            // Voting Column
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(40.dp)
-                    .padding(end = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowUp,
-                    contentDescription = "Upvote",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Text(
-                    text = formatCount(score ?: 0),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Downvote",
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            VerticalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(end = 10.dp)
-            )
-
-            // Right side content
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "r/$subreddit",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.CenterVertically)
-                    )
-
-                    val timeAgo = formatRelativeTime(createdUtc)
-                    if (timeAgo.isNotEmpty()) {
-                        Text(
-                            text = "•",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
-                        Text(
-                            text = timeAgo,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
-                    }
-
-                    if (isNsfw) {
-                        Text(
-                            text = "NSFW",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier
-                                .align(Alignment.CenterVertically)
-                                .background(
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                    shape = RelicSmallShape
-                                )
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
-
-                    val removalTag = when (body?.trim()) {
-                        "[deleted]" -> "DELETED"
-                        "[removed]" -> "REMOVED"
-                        else -> null
-                    }
-
-                    if (removalTag != null) {
-                        Text(
-                            text = removalTag,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier
-                                .align(Alignment.CenterVertically)
-                                .background(
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shape = RelicSmallShape
-                                )
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    if (!title.isNullOrBlank()) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    // Thumbnail on the right (shows first image; badge if gallery has multiple)
-                    if (imageUrls.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RelicSmallShape)
-                                .background(MaterialTheme.colorScheme.background)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RelicSmallShape)
-                                .clickable { onImageClick(0) }
-                        ) {
-                            AsyncImage(
-                                model = imageUrls.first(),
-                                contentDescription = "Post thumbnail",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-
-                            if (imageUrls.size > 1) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(4.dp)
-                                        .background(
-                                            color = Color.Black.copy(alpha = 0.7f),
-                                            shape = RoundedCornerShape(4.dp)
-                                        )
-                                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Collections,
-                                        contentDescription = "Gallery",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(10.dp)
-                                    )
-                                    Text(
-                                        text = "${imageUrls.size}",
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-
-                }
-
-                val shouldShowBody = hasValidBody && (isComment || isExpanded)
-
-                if (shouldShowBody) {
-                    Text(
-                        text = body ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                color = MaterialTheme.colorScheme.background.copy(alpha = 0.75f),
-                                shape = RelicSmallShape
-                            )
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RelicSmallShape)
-                            .padding(8.dp)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
-
-                Row (
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    numComments?.let {
-                        Text(
-                            text = "💬 ${formatCount(it)} comments",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    } ?: Spacer(modifier = Modifier.width(1.dp))
-
-                    if (hasValidBody && !isComment) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clickable { isExpanded = !isExpanded }
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = if (isExpanded) "Hide body" else "Show body",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Icon(
-                                imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = if (isExpanded) "Collapse" else "Expand",
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                    }
-
-                    if (!permalink.isNullOrBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable {
-                                val url = "https://reddit.com$permalink"
-                                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-                            }
-                        ) {
-                            Text(
-                                text = "Open",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Icon(
-                                imageVector = Icons.Default.OpenInBrowser,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-
-            }
-        }
-
-    }
-}
-
-@Composable
-fun ImagePreviewDialog(
-    imageUrls: List<String>,
-    initialPage: Int = 0,
-    onDismiss: () -> Unit
-) {
-    val pagerState = rememberPagerState(
-        initialPage = initialPage.coerceIn(0, (imageUrls.size - 1).coerceAtLeast(0)),
-        pageCount = { imageUrls.size }
-    )
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.92f))
-                .clickable { onDismiss() },
-            contentAlignment = Alignment.Center
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AsyncImage(
-                        model = imageUrls[page],
-                        contentDescription = "Full preview ${page + 1}",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                // Absorbs touch so tapping the image doesn't dismiss
-                            }
-                    )
-                }
-            }
-
-            if (imageUrls.size > 1) {
-                Text(
-                    text = "${pagerState.currentPage + 1} / ${imageUrls.size}",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 32.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                )
-            }
-
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(24.dp)
-                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Close preview",
-                    tint = Color.White
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun FilterDialog(
-    initialKeyword: String,
-    initialSubreddit: String,
-    isNsfw: Boolean,
-    isRemoved: String,
-    feedMode: FeedMode,
-    onDismiss: () -> Unit,
-    onApply: (keyword: String, subreddit: String, nsfw: Boolean, removed: String) -> Unit,
-    onReset: () -> Unit
-) {
-    var tempKeyword by remember { mutableStateOf(initialKeyword) }
-    var tempSubreddit by remember { mutableStateOf(initialSubreddit) }
-
-    var tempNsfw by remember { mutableStateOf(isNsfw) }
-    var tempRemoved by remember { mutableStateOf(isRemoved) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RelicCardShape,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Filter & Search Scope", style = MaterialTheme.typography.titleMedium)
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = if (feedMode == FeedMode.POSTS) "Search title keywords" else "Search comment body",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    OutlinedTextField(
-                        value = tempKeyword,
-                        onValueChange = { tempKeyword = it },
-                        placeholder = { Text("e.g. update, announcement...")},
-                        singleLine = true,
-                        shape = RelicSmallShape,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Subreddit Scope",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = tempSubreddit,
-                        onValueChange = { tempSubreddit = it },
-                        placeholder = { Text("all subreddits (e.g. technology)") },
-                        prefix = { Text("r/") },
-                        singleLine = true,
-                        shape = RelicSmallShape,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("Include NSFW (18+)", style = MaterialTheme.typography.bodyMedium)
-                        Text("Show mature posts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                    }
-                    Switch(
-                        checked = tempNsfw,
-                        onCheckedChange = { tempNsfw = it }
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Deleted / Removed Content", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("ALL" to "All", "ONLY_REMOVED" to "Only Deleted", "HIDE_REMOVED" to "Hide Deleted").forEach { (key, label) ->
-                            FilterChip(
-                                selected = tempRemoved == key,
-                                onClick = { tempRemoved = key },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onApply(tempKeyword, tempSubreddit, tempNsfw, tempRemoved)
-                    onDismiss()
-                }
-            ) {
-                Text("Apply")
-            }
-        },
-        dismissButton = {
-            Row {
-                TextButton(
-                    onClick = {
-                        onReset()
-                        onDismiss()
-                    }
-                ) {
-                    Text("Reset", color = MaterialTheme.colorScheme.error)
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Cancel")
-                }
-            }
-        }
-    )
-}
-
-
-fun formatActiveSince(user: UserDto): String? {
-    val epochSeconds = user.meta?.earliestPostAt
-        ?: user.meta?.earliestCommentAt
-        ?: user.createdUtc
-
-    if (epochSeconds == null || epochSeconds <= 0) return null
-    val date = Date(epochSeconds * 1000)
-    val formatter = SimpleDateFormat("MMM yyyy", Locale.getDefault())
-    return "Active since ${formatter.format(date)}"
-}
-
-fun formatCount(count: Long?): String {
-    if (count == null) return "0"
-    val absCount = kotlin.math.abs(count)
-    val sign = if (count < 0) "-" else ""
-    return when {
-        absCount >= 1_000_000 -> String.format("%s%.1fM", sign, absCount / 1_000_000.0)
-        absCount >= 1_000 -> String.format("%s%.1fk", sign, absCount / 1_000.0)
-        else -> count.toString()
-    }
-}
-
-fun formatCount(count: Int?): String = formatCount(count?.toLong())
-
-fun formatRelativeTime(createdUtc: Long?): String {
-    if (createdUtc == null || createdUtc <= 0) return ""
-    val nowSeconds = System.currentTimeMillis() / 1000
-    val diffSeconds = nowSeconds - createdUtc
-
-    if (diffSeconds < 0) return "just now"
-
-    val diffMinutes = diffSeconds / 60
-    val diffHours = diffMinutes / 60
-    val diffDays = diffHours / 24
-    val diffWeeks = diffDays / 7
-    val diffMonths = diffDays / 30
-    val diffYears = diffDays / 365
-
-    return when {
-        diffYears >= 1 -> "${diffYears}y ago"
-        diffMonths >= 1 -> "${diffMonths}mo ago"
-        diffWeeks >= 1 -> "${diffWeeks}w ago"
-        diffDays >= 1 -> "${diffDays}d ago"
-        diffHours >= 1 -> "${diffHours}h ago"
-        diffMinutes >= 1 -> "${diffMinutes}m ago"
-        else -> "just now"
-    }
-}
-
-fun getValidImageUrl(thumbnail: String?, url: String?): String? {
-    if (!thumbnail.isNullOrBlank() && thumbnail.startsWith("http")) {
-        return thumbnail
-    }
-    if (!url.isNullOrBlank()) {
-        val lower = url.lowercase()
-        if (lower.endsWith(".jpg") || lower.endsWith(".png") || lower.endsWith(".jpeg") || lower.endsWith(".webp") || url.contains("i.redd.it")) {
-            return url
-        }
-    }
-    return null
-}
-
-fun getFullImageUrl(thumbnail: String?, url: String?): String? {
-    if (!url.isNullOrBlank()) {
-        val lower = url.lowercase()
-        if (lower.endsWith(".jpg") || lower.endsWith(".png") || lower.endsWith(".jpeg") || lower.endsWith(".webp") || url.contains("i.redd.it")) {
-            return url // Full high-res image
-        }
-    }
-    return getValidImageUrl(thumbnail, url)
-}
-
-fun getPostImageUrls(post: PostDto, preferThumbnail: Boolean = false): List<String> {
-    if (post.isGallery == true && post.galleryData != null && post.mediaMetadata != null) {
-        val galleryUrls = post.galleryData.items.mapNotNull { item ->
-            val entry = post.mediaMetadata[item.mediaId] ?: return@mapNotNull null
-            if (entry.status != null && entry.status != "valid") return@mapNotNull null
-
-            val rawUrl = if (preferThumbnail && entry.p.isNotEmpty()) {
-                // Pick a mid-size preview (e.g. ~320-640px) for cards, or full-res for dialog
-                entry.p.getOrNull(2)?.u ?: entry.p.last().u ?: entry.s?.u ?: entry.s?.gif
-            } else {
-                entry.s?.u ?: entry.s?.gif
-            }
-            rawUrl?.replace("&amp;", "&")
-        }
-        if (galleryUrls.isNotEmpty()) return galleryUrls
-    }
-
-    val singleUrl = if (preferThumbnail) {
-        getValidImageUrl(post.thumbnail, post.url)
-    } else {
-        getFullImageUrl(post.thumbnail, post.url)
-    }
-    return listOfNotNull(singleUrl?.replace("&amp;", "&"))
-}
-
-//@Preview(showBackground = true)
-//@Composable
-//fun SearchContainerPreview() {
-//    ReveloTheme {
-//        SearchScreen()
-//    }
-//}

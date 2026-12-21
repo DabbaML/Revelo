@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
@@ -36,13 +35,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.revelo.data.model.UserDto
-import com.example.revelo.ui.theme.ReveloTheme
+import com.example.revelo.ui.theme.*
 import com.example.revelo.ui.viewmodels.SavedScreenViewModel
+import com.example.revelo.util.FormatUtils.formatCount
 
 @Composable
 fun SavedScreen(
@@ -51,7 +50,6 @@ fun SavedScreen(
 ) {
 
     val savedUsers by viewModel.savedUsers.collectAsState()
-    val smallShape = CutCornerShape(5.dp)
 
     Column(
         modifier = Modifier
@@ -78,7 +76,7 @@ fun SavedScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.primaryContainer, smallShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer, RelicSmallShape)
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             )
         }
@@ -137,12 +135,10 @@ fun SavedUserCard(
     onLoad: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val cardShape = CutCornerShape(10.dp)
-    val smallShape = CutCornerShape(5.dp)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = cardShape,
+        shape = RelicCardShape,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -161,8 +157,8 @@ fun SavedUserCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(MaterialTheme.colorScheme.background, smallShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, smallShape),
+                        .background(MaterialTheme.colorScheme.background, RelicSmallShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RelicSmallShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -192,7 +188,7 @@ fun SavedUserCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = onLoad,
-                    shape = smallShape,
+                    shape = RelicSmallShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
