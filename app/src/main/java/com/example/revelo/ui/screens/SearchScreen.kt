@@ -116,7 +116,10 @@ fun SearchScreen(
         isSearching = isSearching,
         errorMessage = searchError,
         onSearchClick = { query ->
-            viewModel.fetchUser(query)}
+            viewModel.fetchUser(query)},
+        onClearError = {
+            viewModel.clearError()
+        }
     )
 }
 
@@ -124,7 +127,8 @@ fun SearchScreen(
 fun SearchPromptView(
     isSearching: Boolean = false,
     errorMessage: String?,
-    onSearchClick: (String) -> Unit
+    onSearchClick: (String) -> Unit,
+    onClearError: () -> Unit
 ) {
 
     val exampleUsers = listOf("spez", "AutoModerator", "PresidentObama", "GovSchwarzenegger")
@@ -174,7 +178,8 @@ fun SearchPromptView(
         SearchContainer(
             isSearching = isSearching,
             errorMessage = errorMessage,
-            onSearchClick = onSearchClick
+            onSearchClick = onSearchClick,
+            onClearError = onClearError
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -208,7 +213,8 @@ fun SearchPromptView(
 fun SearchContainer(
     isSearching: Boolean = false,
     errorMessage: String?,
-    onSearchClick: (String) -> Unit
+    onSearchClick: (String) -> Unit,
+    onClearError: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
 
@@ -238,7 +244,9 @@ fun SearchContainer(
 
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = {
+                    query = it
+                    if (errorMessage != null) onClearError() },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(
                     text = "Enter username...",
@@ -351,8 +359,10 @@ fun UserDetailsView(
 
     val isFilterActive = keyword.isNotBlank() || subreddit.isNotBlank() || !includeNsfw || removedFilter != "ALL"
 
-    LaunchedEffect(shouldLoadMore, canLoadMore, isLoadingMore) {
-        if (shouldLoadMore && canLoadMore && !isLoadingMore) {
+    val loadMoreError by viewModel.loadMoreError.collectAsState()
+
+    LaunchedEffect(shouldLoadMore, canLoadMore, isLoadingMore, loadMoreError) {
+        if (shouldLoadMore && canLoadMore && !isLoadingMore && loadMoreError == null) {
             viewModel.loadMore()
         }
     }
@@ -632,19 +642,12 @@ fun UserDetailsView(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
 
-                        Icon(
-                            imageVector = Icons.Default.WarningAmber,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(36.dp)
-                        )
-
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
                             text = feedError ?: "Something went wrong",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center
                         )
 
@@ -653,7 +656,7 @@ fun UserDetailsView(
 
                         Button(
                             onClick = { viewModel.retryFeed() },
-                            shape = RoundedCornerShape(20.dp)
+                            shape = RelicSmallShape
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -737,6 +740,28 @@ fun UserDetailsView(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            }
+                        } else if (loadMoreError != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.loadMore() }
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = "Retry",
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "$loadMoreError Tap to retry",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
                             }
                         } else if (!canLoadMore && (posts.isNotEmpty() || comments.isNotEmpty())) {
                             Text(

@@ -3,7 +3,6 @@ package com.example.revelo.ui.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.revelo.data.model.CommentDto
 import com.example.revelo.data.model.PostDto
 import com.example.revelo.data.model.UserDto
@@ -62,7 +61,24 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
     private val _removedFilter = MutableStateFlow("ALL")
     val removedFilter: StateFlow<String> = _removedFilter
 
+    private val _loadMoreError = MutableStateFlow<String?>(null)
+    val loadMoreError: StateFlow<String?> = _loadMoreError
+
     private var lastCursorTimestamp: Long? = null
+
+    private fun formatErrorMessage(exception: Throwable, fallback: String): String {
+        return when (exception) {
+            is HttpException -> when (exception.code()) {
+                422 -> "Too many user requests."
+                404 -> "Not found in the Reddit archive."
+                429 -> "Rate limit reached . Please wait a moment and try again."
+                in 500..599 -> "Server error (${exception.code()}). Please try again later."
+                else -> "Server error (${exception.code()}). Please try again later."
+            }
+            is IOException -> "Network error. Please check your internet connection."
+            else -> exception.message ?: fallback
+        }
+    }
 
     fun onNsfwToggle(enabled: Boolean) {
         _includeNsfw.value = enabled
@@ -92,7 +108,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
             redditRepository.searchUser(cleanUser).onSuccess { user ->
 
                 if (user == null) {
-                    _searchError.value = "User 'u/$cleanUser does not exist in this archive."
+                    _searchError.value = "User 'u/$cleanUser' does not exist in this archive."
                     _isSearchingUser.value = false
                     _isLoadingFeed.value = false
                 } else {
@@ -110,18 +126,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                 _isSearchingUser.value = false
                 _isLoadingFeed.value = false
 
-                _searchError.value = when (exception) {
-                    is HttpException -> when (exception.code()) {
-                        422 -> "Unprocessable query (422). The username contains invalid characters."
-                        404 -> "User 'u/$cleanUser' not found (404)."
-                        429 -> "Rate limit reached. Please wait a moment and try again."
-                        else -> "Server error (${exception.code()}). Please try again."
-                    }
-                    is NoSuchElementException -> "User 'u/$cleanUser' not found in Reddit archive."
-                    is IOException -> "Network error. Please check your internet connection."
-                    else -> exception.message ?: "An unexpected error occurred. Please try again."
-                }
-
+                _searchError.value = formatErrorMessage(exception, "Could not search user.")
             }
         }
     }
@@ -198,6 +203,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
             _canLoadMore.value = true
             _feedError.value = null
             lastCursorTimestamp = null
+            _loadMoreError.value = null
 
             when (mode) {
                 FeedMode.POSTS -> {
@@ -210,8 +216,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                         lastCursorTimestamp = it.lastOrNull()?.createdUtc
                         _posts.value = filterPosts(it)
                         if (it.size < 20) _canLoadMore.value = false
-                    }.onFailure {
-                        _feedError.value = "Failed to load posts. Tap retry to try again."
+                    }.onFailure { exception ->
+                        _feedError.value = formatErrorMessage(exception, "Failed to load ${mode.name.lowercase()}.")
                     }
                 }
                 FeedMode.COMMENTS -> {
@@ -224,8 +230,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                         lastCursorTimestamp = it.lastOrNull()?.createdUtc
                         _comments.value = filterComments(it)
                         if (it.size < 20) _canLoadMore.value = false
-                    }.onFailure {
-                        _feedError.value = "Failed to load comments. Tap retry to try again."
+                    }.onFailure { exception ->
+                        _feedError.value = formatErrorMessage(exception, "Failed to load ${mode.name.lowercase()}.")
                     }
                 }
             }
@@ -242,6 +248,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         _sortOrder.value = "desc"
         _feedError.value = null
         lastCursorTimestamp = null
+        _loadMoreError.value = null
     }
 
     fun loadMore() {
@@ -255,7 +262,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
 
         viewModelScope.launch {
             _isLoadingMore.value = true
-
+            _loadMoreError.value = null
             when (_feedMode.value) {
                 FeedMode.POSTS -> {
                     val cursor = lastCursorTimestamp ?: _posts.value.lastOrNull()?.createdUtc
@@ -274,6 +281,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                             newPosts.lastOrNull()?.createdUtc?.let { lastCursorTimestamp = it }
                             val filteredPosts = filterPosts(newPosts)
                             _posts.value = (_posts.value + filteredPosts).distinctBy { it.id }
+                        }.onFailure { exception ->  
+                            _loadMoreError.value = formatErrorMessage(exception, "Could not load more items.")
                         }
                     }
                 }
@@ -296,6 +305,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                             newComments.lastOrNull()?.createdUtc?.let { lastCursorTimestamp = it }
                             val filteredComments = filterComments(newComments)
                             _comments.value = (_comments.value + filteredComments).distinctBy { it.id }
+                        }.onFailure { exception ->
+                            _loadMoreError.value = formatErrorMessage(exception, "Could not load more items.")
                         }
                     }
                 }

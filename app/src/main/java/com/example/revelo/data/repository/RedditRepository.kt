@@ -4,15 +4,46 @@ import com.example.revelo.data.model.CommentDto
 import com.example.revelo.data.model.PostDto
 import com.example.revelo.data.model.UserDto
 import com.example.revelo.data.remote.NetworkModule
+import kotlinx.coroutines.delay
+import retrofit2.HttpException
 import retrofit2.Retrofit
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 class RedditRepository {
 
+    private suspend fun <T> retryOnTransientError(
+        maxAttempts: Int = 2,
+        initialDelay: Long = 600L,
+        block: suspend () -> T
+    ): Result<T> {
+
+        var currentDelay = initialDelay
+        var lastException: Throwable? = null
+
+        repeat(maxAttempts) { attempt ->
+            try {
+                return Result.success(block())
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Throwable) {
+                lastException = e
+                val isTransient = e is IOException ||
+                        (e is HttpException && (e.code() == 429 || e.code() in 500..599))
+
+                if (!isTransient || attempt == maxAttempts - 1) {
+                    return Result.failure(e)
+                }
+                delay(currentDelay)
+                currentDelay *= 2
+            }
+        }
+        return Result.failure(lastException ?: IllegalStateException("Unknown error"))
+    }
+
     suspend fun searchUser(author: String): Result<UserDto?> {
-        return kotlin.runCatching {
-            NetworkModule.api.searchUser(author).data.first()
-        }.onFailure { exception ->
-            println("An Error has occured: ${exception.message}")
+        return retryOnTransientError {
+            NetworkModule.api.searchUser(author).data.firstOrNull()
         }
     }
 
@@ -25,7 +56,7 @@ class RedditRepository {
         after: Long? = null,
         sort: String = "desc"
     ): Result<List<PostDto>> {
-        return kotlin.runCatching {
+        return retryOnTransientError {
             NetworkModule.api.searchPosts(
                 author = author,
                 limit = limit,
@@ -35,9 +66,8 @@ class RedditRepository {
                 after = after?.toString(),
                 before = before?.toString()
             ).data
-        }.onFailure { exception ->
-            println("Error fetching posts: ${exception.message}")
         }
+
     }
 
     suspend fun searchComments(
@@ -49,7 +79,8 @@ class RedditRepository {
         after: Long? = null,
         sort: String = "desc"
     ): Result<List<CommentDto>> {
-        return kotlin.runCatching {
+
+        return retryOnTransientError {
             NetworkModule.api.searchComments(
                 author = author,
                 subreddit = subreddit?.ifBlank { null },
@@ -59,8 +90,6 @@ class RedditRepository {
                 after = after?.toString(),
                 before = before?.toString()
             ).data
-        }.onFailure { exception ->
-            println("Error fetching comments: ${exception.message}")
         }
     }
 }
