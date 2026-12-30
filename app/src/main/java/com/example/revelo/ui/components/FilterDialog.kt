@@ -1,6 +1,7 @@
 package com.example.revelo.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +45,7 @@ fun FilterDialog(
     isNsfw: Boolean,
     isRemoved: String,
     feedMode: FeedMode,
+    availableSubreddits: List<Pair<String, Int>> = emptyList(),
     onDismiss: () -> Unit,
     onApply: (keyword: String, subreddit: String, nsfw: Boolean, removed: String) -> Unit,
     onReset: () -> Unit
@@ -112,6 +115,30 @@ fun FilterDialog(
                     shape = RelicSmallShape,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (availableSubreddits.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        availableSubreddits.forEach { (sub, count) ->
+                            val isSelected = tempSubreddit.trim().removePrefix("r/").equals(sub, ignoreCase = true)
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { tempSubreddit = if (isSelected) "" else sub },
+                                shape = RelicSmallShape,
+                                label = {
+                                    Text(
+                                        text = "r/$sub ($count)",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
             Surface(

@@ -64,7 +64,28 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
     private val _loadMoreError = MutableStateFlow<String?>(null)
     val loadMoreError: StateFlow<String?> = _loadMoreError
 
+    private val _discoveredSubreddits = MutableStateFlow<List<Pair<String, Int>>>(emptyList())
+    val discoveredSubreddits: StateFlow<List<Pair<String, Int>>> = _discoveredSubreddits
+
+    private val seenSubredditItems = mutableMapOf<String, MutableSet<String>>()
+
     private var lastCursorTimestamp: Long? = null
+
+    private fun recordSubreddits(items: List<Pair<String, String>>) {
+        var changed = false
+        for ((id, subreddit) in items) {
+            if (subreddit.isBlank()) continue
+            val ids = seenSubredditItems.getOrPut(subreddit) { mutableSetOf() }
+            if (ids.add(id)) {
+                changed = true
+            }
+        }
+        if (changed) {
+            _discoveredSubreddits.value = seenSubredditItems.entries
+                .map { (sub, ids) -> sub to ids.size }
+                .sortedByDescending { it.second }
+        }
+    }
 
     private fun formatErrorMessage(exception: Throwable, fallback: String): String {
         return when (exception) {
@@ -123,6 +144,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                     _user.value = user
                     _sortOrder.value = "desc"
                     _isSearchingUser.value = false
+                    seenSubredditItems.clear()
+                    _discoveredSubreddits.value = emptyList()
                     fetchFeed(cleanUser, _feedMode.value)
                     println("✓ User found: u/${user?.author}")
                     println("  - ID: ${user?.id}")
@@ -229,6 +252,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                         sort = _sortOrder.value
                     ).onSuccess {
                         lastCursorTimestamp = it.lastOrNull()?.createdUtc
+                        recordSubreddits(it.map { post -> post.id to post.subreddit })
                         _posts.value = filterPosts(it)
                         if (it.size < 20) _canLoadMore.value = false
                     }.onFailure { exception ->
@@ -243,6 +267,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                         sort = _sortOrder.value
                     ).onSuccess {
                         lastCursorTimestamp = it.lastOrNull()?.createdUtc
+                        recordSubreddits(it.map { comment -> comment.id to comment.subreddit })
                         _comments.value = filterComments(it)
                         if (it.size < 20) _canLoadMore.value = false
                     }.onFailure { exception ->
@@ -264,6 +289,8 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         _feedError.value = null
         lastCursorTimestamp = null
         _loadMoreError.value = null
+        seenSubredditItems.clear()
+        _discoveredSubreddits.value = emptyList()
     }
 
     fun loadMore() {
@@ -293,6 +320,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                             if (newPosts.isEmpty() || newPosts.size < 20) {
                                 _canLoadMore.value = false
                             }
+                            recordSubreddits(newPosts.map { post -> post.id to post.subreddit })
                             newPosts.lastOrNull()?.createdUtc?.let { lastCursorTimestamp = it }
                             val filteredPosts = filterPosts(newPosts)
                             _posts.value = (_posts.value + filteredPosts).distinctBy { it.id }
@@ -317,6 +345,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
                             if (newComments.isEmpty() || newComments.size < 20) {
                                 _canLoadMore.value = false
                             }
+                            recordSubreddits(newComments.map { comment -> comment.id to comment.subreddit })
                             newComments.lastOrNull()?.createdUtc?.let { lastCursorTimestamp = it }
                             val filteredComments = filterComments(newComments)
                             _comments.value = (_comments.value + filteredComments).distinctBy { it.id }

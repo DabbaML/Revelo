@@ -365,6 +365,8 @@ fun UserDetailsView(
 
     val loadMoreError by viewModel.loadMoreError.collectAsState()
 
+    val discoveredSubreddits by viewModel.discoveredSubreddits.collectAsState()
+
     LaunchedEffect(shouldLoadMore, canLoadMore, isLoadingMore, loadMoreError) {
         if (shouldLoadMore && canLoadMore && !isLoadingMore && loadMoreError == null) {
             viewModel.loadMore()
@@ -808,6 +810,7 @@ fun UserDetailsView(
             initialKeyword = keyword,
             initialSubreddit = subreddit,
             feedMode = feedMode,
+            availableSubreddits = discoveredSubreddits,
             onDismiss = { showFilterDialog = false },
             onApply = { newKw, newSub, isNsfw, removed ->
                 viewModel.onKeywordChange(newKw)
