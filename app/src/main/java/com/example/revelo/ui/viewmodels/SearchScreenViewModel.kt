@@ -96,6 +96,14 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         }
     }
 
+    fun setSortOrder(order: String) {
+        if (_sortOrder.value == order) return
+        _sortOrder.value = order
+        _user.value?.author?.let { author ->
+            fetchFeed(author, _feedMode.value)
+        }
+    }
+
     fun fetchUser(author: String) {
         val cleanUser = author.trim().removePrefix("u/").removePrefix("U/")
         if (cleanUser.isEmpty()) return
@@ -171,11 +179,15 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
 
     private fun filterPosts(list: List<PostDto>): List<PostDto> {
         return list.filter { post ->
-            val isRemoved = post.selftext == "[deleted]" || post.selftext == "[removed]"
+            val text = post.selftext?.trim()
+            val isRemoved = text == "[removed]"
+            val isDeleted = text == "[deleted"
+
             val nsfwMatch = _includeNsfw.value || post.over18 != true
             val removedMatch = when (_removedFilter.value) {
-                "ONLY_REMOVED" -> isRemoved
-                "HIDE_REMOVED" -> !isRemoved
+                "ACTIVE_" -> !isRemoved && !isDeleted
+                "REMOVED" -> isRemoved
+                "DELETED" -> isDeleted
                 else -> true
             }
             nsfwMatch && removedMatch
@@ -184,10 +196,13 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
 
     private fun filterComments(list: List<CommentDto>): List<CommentDto> {
         return list.filter { comment ->
-            val isRemoved = comment.body == "[deleted]" || comment.body == "[removed]"
+            val text = comment.body.trim()
+            val isDeleted = text == "[deleted]"
+            val isRemoved = text == "[removed]"
             when (_removedFilter.value) {
-                "ONLY_REMOVED" -> isRemoved
-                "HIDE_REMOVED" -> !isRemoved
+                "ACTIVE" -> !isDeleted && !isRemoved
+                "DELETED" -> isDeleted
+                "REMOVED" -> isRemoved
                 else -> true
             }
         }

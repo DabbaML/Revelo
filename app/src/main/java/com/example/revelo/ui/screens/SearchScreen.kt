@@ -81,6 +81,7 @@ import com.example.revelo.ui.components.FilterDialog
 import com.example.revelo.ui.components.ImagePreviewDialog
 import com.example.revelo.ui.components.MetricItem
 import com.example.revelo.ui.components.RedditCard
+import com.example.revelo.ui.components.SortBottomSheet
 import com.example.revelo.ui.theme.RelicCardShape
 import com.example.revelo.ui.theme.RelicSmallShape
 import com.example.revelo.ui.viewmodels.FeedMode
@@ -99,6 +100,8 @@ fun SearchScreen(
     val user by viewModel.user.collectAsState()
     val isSearching by viewModel.isSearchingUser.collectAsState()
     val searchError by viewModel.searchError.collectAsState()
+
+
 
 
     user?.let { currentUser ->
@@ -352,6 +355,7 @@ fun UserDetailsView(
     }
 
     var showFilterDialog by remember { mutableStateOf(false) }
+    var showSortSheet by remember { mutableStateOf(false) }
     val sortOrder by viewModel.sortOrder.collectAsState()
 
     val includeNsfw by viewModel.includeNsfw.collectAsState()
@@ -552,11 +556,18 @@ fun UserDetailsView(
                     )
                 }
                 if (removedFilter != "ALL") {
+                    val removedLabel = when (removedFilter) {
+                        "ACTIVE" -> "Active Only"
+                        "DELETED" -> "Deleted"
+                        "REMOVED" -> "Removed"
+                        else -> removedFilter
+                    }
+
                     InputChip(
                         selected = true,
                         shape = RelicSmallShape,
                         onClick = { viewModel.onRemovedFilterChange("ALL"); viewModel.applyFilters() },
-                        label = { Text(if (removedFilter == "ONLY_REMOVED") "Only Deleted" else "Hide Deleted", style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(removedLabel, style = MaterialTheme.typography.labelSmall) },
                         trailingIcon = { Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(14.dp)) }
                     )
                 }
@@ -589,9 +600,10 @@ fun UserDetailsView(
             )
 
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.clickable { viewModel.toggleSortOrder() }
+                shape = RelicSmallShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.clickable { showSortSheet = true }
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -807,6 +819,17 @@ fun UserDetailsView(
             onReset = {
                 viewModel.clearFilters()
             }
+        )
+    }
+
+    if (showSortSheet) {
+        SortBottomSheet(
+            currentSort = sortOrder,
+            onSelectSort = { selected ->
+                viewModel.setSortOrder(selected)
+                showSortSheet = false
+            },
+            onDismiss = { showSortSheet = false }
         )
     }
 }
