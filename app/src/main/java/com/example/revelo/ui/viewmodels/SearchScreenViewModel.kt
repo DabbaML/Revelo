@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.revelo.data.model.CommentDto
 import com.example.revelo.data.model.PostDto
 import com.example.revelo.data.model.UserDto
+import com.example.revelo.data.model.UserMetaDto
 import com.example.revelo.data.repository.RedditRepository
+import com.example.revelo.util.DemoData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -71,6 +73,21 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
 
     private var lastCursorTimestamp: Long? = null
 
+    private var isDemoMode = false
+
+    fun loadDemoUser() {
+        isDemoMode = true
+        _searchError.value = null
+        _feedError.value = null
+        _loadMoreError.value = null
+        _sortOrder.value = "desc"
+        seenSubredditItems.clear()
+        _discoveredSubreddits.value = emptyList()
+
+        _user.value = DemoData.createDemoUser()
+        fetchFeed("RelicExplorer", _feedMode.value)
+    }
+
     private fun recordSubreddits(items: List<Pair<String, String>>) {
         var changed = false
         for ((id, subreddit) in items) {
@@ -126,6 +143,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
     }
 
     fun fetchUser(author: String) {
+        isDemoMode = false
         val cleanUser = author.trim().removePrefix("u/").removePrefix("U/")
         if (cleanUser.isEmpty()) return
 
@@ -204,11 +222,11 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         return list.filter { post ->
             val text = post.selftext?.trim()
             val isRemoved = text == "[removed]"
-            val isDeleted = text == "[deleted"
+            val isDeleted = text == "[deleted]"
 
             val nsfwMatch = _includeNsfw.value || post.over18 != true
             val removedMatch = when (_removedFilter.value) {
-                "ACTIVE_" -> !isRemoved && !isDeleted
+                "ACTIVE" -> !isRemoved && !isDeleted
                 "REMOVED" -> isRemoved
                 "DELETED" -> isDeleted
                 else -> true
@@ -231,10 +249,43 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         }
     }
 
-    private fun fetchFeed(author: String, mode: FeedMode) {
+    private fun fetchDemoData(mode: FeedMode, subreddit: String?, keyword: String?) {
 
+        val demoPosts = DemoData.createDemoPosts()
+        val demoComments = DemoData.createDemoComments()
+
+        recordSubreddits(demoPosts.map { it.id to it.subreddit } + demoComments.map { it.id to it.subreddit })
+
+        when (mode) {
+            FeedMode.POSTS -> {
+                val matching = demoPosts.filter { post ->
+                    (subreddit == null || post.subreddit.equals(subreddit, ignoreCase = true)) &&
+                        (keyword == null || post.title.contains(keyword, ignoreCase = true))
+                }
+                val sorted = if (_sortOrder.value == "asc") matching.sortedBy { it.createdUtc } else matching.sortedByDescending { it.createdUtc }
+                _posts.value = filterPosts(sorted)
+            }
+            FeedMode.COMMENTS -> {
+                val matching = demoComments.filter { comment ->
+                    (subreddit == null || comment.subreddit.equals(subreddit, ignoreCase = true)) &&
+                        (keyword == null || comment.body.contains(keyword, ignoreCase = true))
+                }
+                val sorted = if (_sortOrder.value == "asc") matching.sortedBy { it.createdUtc } else matching.sortedByDescending { it.createdUtc }
+                _comments.value = filterComments(sorted)
+            }
+        }
+        _canLoadMore.value = false
+        _isLoadingFeed.value = false
+    }
+
+    private fun fetchFeed(author: String, mode: FeedMode) {
         val cleanSubreddit = _subredditFilter.value.trim().removePrefix("r/").removePrefix("R/").ifBlank { null }
         val cleanKeyword = _keywordFilter.value.trim().ifBlank { null }
+
+        if (isDemoMode) {
+            fetchDemoData(mode, cleanSubreddit, cleanKeyword)
+            return
+        }
 
         viewModelScope.launch {
             _isLoadingFeed.value = true
@@ -291,6 +342,7 @@ class SearchScreenViewModel(private val redditRepository: RedditRepository): Vie
         _loadMoreError.value = null
         seenSubredditItems.clear()
         _discoveredSubreddits.value = emptyList()
+        isDemoMode = false
     }
 
     fun loadMore() {

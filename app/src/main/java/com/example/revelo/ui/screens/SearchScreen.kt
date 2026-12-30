@@ -122,6 +122,9 @@ fun SearchScreen(
             viewModel.fetchUser(query)},
         onClearError = {
             viewModel.clearError()
+        },
+        onDemoClick = {
+            viewModel.loadDemoUser()
         }
     )
 }
@@ -131,7 +134,8 @@ fun SearchPromptView(
     isSearching: Boolean = false,
     errorMessage: String?,
     onSearchClick: (String) -> Unit,
-    onClearError: () -> Unit
+    onClearError: () -> Unit,
+    onDemoClick: () -> Unit
 ) {
 
     val exampleUsers = listOf("spez", "AutoModerator", "PresidentObama", "GovSchwarzenegger")
@@ -208,6 +212,18 @@ fun SearchPromptView(
                     label = { Text("u/$example", style = MaterialTheme.typography.labelSmall) }
                 )
             }
+
+            SuggestionChip(
+                onClick = onDemoClick,
+                shape = RelicSmallShape,
+                label = {
+                    Text(
+                        text = "Demo (Offline)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            )
         }
     }
 }
